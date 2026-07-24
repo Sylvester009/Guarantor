@@ -31,13 +31,14 @@ import {
 import { use, useEffect, useRef, useState } from "react";
 import { getUserDeals } from "@/services/deal";
 import { Deal } from "@/data/deals";
-import { getUser } from "@/services/user";
+import { getUser, getUsers } from "@/services/user";
 import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Message, messages } from "@/data/messages";
 import { getMessagesByDealId, saveMessage } from "@/services/message";
 import { toast } from "sonner";
 import { useSocket } from "@/hooks/useSocket";
+import { buildConversation } from "@/lib/ai/formatConversation";
 
 interface MessageFormData {
   dealId: string;
@@ -66,6 +67,7 @@ export default function DealRoom({
   });
 
   const user = getUser();
+  const users = getUsers();
 
   if (!user) {
     router.push("/login");
@@ -77,13 +79,14 @@ export default function DealRoom({
   const contract = deals.find((deal: Deal) => deal.id === id);
 
   const [roomMessages, setRoomMessages] = useState<Message[]>([]);
-  const { socket, isConnected, typingUsers, emitTyping } = useSocket(
+  const { socket, isConnected, emitTyping } = useSocket(
     contract?.id || "",
   );
 
+  const messages = getMessagesByDealId(contract.id);
+
   useEffect(() => {
     if (contract?.id) {
-      const messages = getMessagesByDealId(contract.id);
       setRoomMessages(messages);
     }
   }, [contract?.id]);
@@ -207,7 +210,7 @@ export default function DealRoom({
       return;
     }
 
-    // Add message to local state (it will also come via socket)
+    // Add message to local state
     setRoomMessages((prev) => [...prev, newMessage]);
 
     setFormData({
@@ -233,7 +236,13 @@ export default function DealRoom({
     };
   }, []);
 
-  const handleAIGenerate = () => {};
+  const handleAIGenerate = () => {
+    console.log("Button clicked");
+
+    const conversation = buildConversation(messages, contract, users);
+
+    console.log(conversation);
+  };
 
   return (
     <div className="flex h-screen bg-background">
