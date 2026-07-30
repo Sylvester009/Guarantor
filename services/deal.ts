@@ -142,3 +142,51 @@ export const dealsInviteResponse = (
         return [];
     }
 };
+
+export const updateDealContract = (
+    dealId: string,
+    fullContract: string
+) => {
+
+    try {
+
+        const deals = JSON.parse(
+            localStorage.getItem("deals") || "[]"
+        );
+
+
+        const updatedDeals = deals.map((deal: any) => {
+
+            if (deal.id === dealId) {
+
+                return {
+                    ...deal,
+                    fullContract,
+                    contractStatus: "Generated",
+                    updatedAt: new Date().toISOString()
+                };
+
+            }
+
+
+            return deal;
+
+        });
+
+
+        localStorage.setItem(
+            "deals",
+            JSON.stringify(updatedDeals)
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "Failed updating contract",
+            error
+        );
+
+    }
+
+}

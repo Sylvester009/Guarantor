@@ -29,7 +29,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { use, useEffect, useRef, useState } from "react";
-import { getUserDeals } from "@/services/deal";
+import { getUserDeals, updateDealContract } from "@/services/deal";
 import { Deal } from "@/data/deals";
 import { getUser, getUsers } from "@/services/user";
 import { useRouter } from "next/navigation";
@@ -39,6 +39,7 @@ import { getMessagesByDealId, saveMessage } from "@/services/message";
 import { toast } from "sonner";
 import { useSocket } from "@/hooks/useSocket";
 import { buildConversation } from "@/lib/ai/formatConversation";
+import { generateContract } from "@/services/ai";
 
 interface MessageFormData {
   dealId: string;
@@ -58,6 +59,9 @@ export default function DealRoom({
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatedContract, setGeneratedContract] = useState("");
+  const [missingInformation, setMissingInformation] = useState<string[]>([]);
 
   const [formData, setFormData] = useState<MessageFormData>({
     dealId: "",
@@ -79,9 +83,7 @@ export default function DealRoom({
   const contract = deals.find((deal: Deal) => deal.id === id);
 
   const [roomMessages, setRoomMessages] = useState<Message[]>([]);
-  const { socket, isConnected, emitTyping } = useSocket(
-    contract?.id || "",
-  );
+  const { socket, isConnected, emitTyping } = useSocket(contract?.id || "");
 
   const messages = getMessagesByDealId(contract.id);
 
@@ -236,14 +238,41 @@ export default function DealRoom({
     };
   }, []);
 
-  const handleAIGenerate = () => {
-    console.log("Button clicked");
+  const handleAIGenerate = async () => {
+    try {
+      setIsGenerating(true);
 
-    const conversation = buildConversation(messages, contract, users);
+      const conversation = buildConversation(messages, contract, users);
 
-    console.log(conversation);
+      const response = await fetch("/api/contracts/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          conversation,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error);
+      }
+
+      console.log(data);
+
+      setMissingInformation(data.extractedData.missingInformation ?? []);
+
+      setGeneratedContract(data.contract.output_text);
+
+      updateDealContract(data.extractedData.dealId, data.contract.output_text);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsGenerating(false);
+    }
   };
-
   return (
     <div className="flex h-screen bg-background">
       {/* Main Chat Area */}
@@ -447,31 +476,59 @@ export default function DealRoom({
             </div>
 
             <div className="space-y-2.5">
-              <div className="flex items-start justify-between group-hover:text-primary transition-colors cursor-pointer">
-                <p className="text-sm font-semibold text-foreground/90 group-hover:text-primary transition-colors">
-                  Clause 4.2 - Intellectual Property
-                </p>
-                <ChevronRight className="h-4 w-4 text-muted-foreground/20 group-hover:text-primary/50 transition-all group-hover:translate-x-0.5" />
-              </div>
+              {missingInformation.length > 0 ? (
+                <>
+                  <div className="flex items-start justify-between">
+                    <p className="text-sm font-semibold text-foreground/90">
+                      Missing Information
+                    </p>
 
-              <p className="text-xs text-muted-foreground/60 leading-relaxed line-clamp-2">
-                All intellectual property rights shall remain with the
-                originating party unless otherwise agreed...
-              </p>
+                    <ChevronRight className="h-4 w-4" />
+                  </div>
 
-              <div className="flex items-center gap-3 pt-2 border-t border-primary/5">
-                <span className="text-[10px] text-muted-foreground/40 flex items-center gap-1.5">
-                  <FileText className="h-3 w-3" />
-                  124 words
-                </span>
-                <span className="text-[10px] text-muted-foreground/40 flex items-center gap-1.5">
-                  <Layers className="h-3 w-3" />3 sections
-                </span>
-                <span className="text-[10px] text-muted-foreground/40 flex items-center gap-1.5 ml-auto">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary/30" />
-                  Draft
-                </span>
-              </div>
+                  <div className="space-y-2">
+                    {missingInformation.map((item, index) => (
+                      <p
+                        key={index}
+                        className="text-xs text-muted-foreground leading-relaxed"
+                      >
+                        • {item}
+                      </p>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-3 pt-2 border-t">
+                    <span className="text-[10px] text-muted-foreground">
+                      <FileText className="h-3 w-3 inline mr-1" />
+                      {missingInformation.length} items require attention
+                    </span>
+
+                    <span className="text-[10px] ml-auto">Needs Review</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-start justify-between">
+                    <p className="text-sm font-semibold">Contract Ready</p>
+
+                    <ChevronRight className="h-4 w-4" />
+                  </div>
+
+                  <p className="text-xs text-muted-foreground">
+                    All required agreement details have been provided. The
+                    contract is ready for review.
+                  </p>
+
+                  <div className="flex items-center gap-3 pt-2 border-t">
+                    <span className="text-[10px]">
+                      <FileText className="h-3 w-3 inline mr-1" />
+                      Contract Generated
+                    </span>
+
+                    <span className="text-[10px] ml-auto">Ready</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -490,10 +547,10 @@ export default function DealRoom({
                 className="w-full gap-2 bg-linear-to-r from-primary to-secondary hover:shadow-lg hover:shadow-primary/30 transition-all duration-300 group relative overflow-hidden h-10"
               >
                 <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                {false ? (
+                {isGenerating ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Generating...
+                    Analyzing Conversation...
                   </>
                 ) : (
                   <>
