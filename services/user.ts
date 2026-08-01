@@ -1,22 +1,44 @@
 import { UserData } from "@/data/user";
+import { apiFetch } from "@/lib/api";
 
-export function getUser() {
-    try {
-        const user = localStorage.getItem("currentUser");
+type PublicUser = Omit<UserData, "password">;
 
-        return user ? JSON.parse(user) : null;
-    } catch {
-        return null;
-    }
+interface UsersResponse {
+  success: boolean;
+  users: PublicUser[];
 }
 
-export function getUsers(): UserData[] {
-  try {
-    const users = localStorage.getItem("users");
+interface UserResponse {
+  success: boolean;
+  user: PublicUser;
+}
 
-    return users ? JSON.parse(users) : [];
+export async function getUsers(): Promise<PublicUser[]> {
+  try {
+    const result = await apiFetch<UsersResponse>(
+      "/users"
+    );
+
+    return result.users;
   } catch (error) {
     console.error("Error retrieving users:", error);
+
     return [];
+  }
+}
+
+export async function getUser(
+  userId: string
+): Promise<PublicUser | null> {
+  try {
+    const result = await apiFetch<UserResponse>(
+      `/users/${userId}`
+    );
+
+    return result.user;
+  } catch (error) {
+    console.error("Error retrieving user:", error);
+
+    return null;
   }
 }

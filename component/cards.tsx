@@ -5,6 +5,7 @@ import { Deal } from "@/data/deals";
 import { UserProps } from "@/data/user";
 import { getUserDeals } from "@/services/deal";
 import { Award, CheckCircle, Clock, Target, TrendingUp } from "lucide-react";
+import { useEffect, useState } from "react";
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -25,8 +26,25 @@ function getGreeting() {
 }
 
 export default function Cards({ user }: UserProps) {
-  const deals = user ? getUserDeals(user?.id) : [];
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [loading, setLoading] = useState(true);
   const greetings = getGreeting();
+
+  useEffect(() => {
+    if (user?.id) {
+      getUserDeals(user.id)
+        .then((data) => {
+          setDeals(data);
+          setLoading(false);
+        })
+        .catch((error) => {
+          console.error("Failed to fetch deals:", error);
+          setLoading(false);
+        });
+    } else {
+      setLoading(false);
+    }
+  }, [user?.id]);
 
   const pendingDeals = deals.filter((deal: Deal) => deal.status === "Pending");
 
@@ -59,7 +77,9 @@ export default function Cards({ user }: UserProps) {
                 <span className="w-1 h-1 bg-text/20 rounded-full"></span>
                 <span className="flex items-center gap-1">
                   <Award className="w-3 h-3 text-accent" />
-                  <span className="text-sm">Trust Score: {trustScore || 0}%</span>
+                  <span className="text-sm">
+                    Trust Score: {trustScore || 0}%
+                  </span>
                 </span>
               </p>
             </div>

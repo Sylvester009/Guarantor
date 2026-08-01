@@ -87,7 +87,7 @@ export function SignupForm({
     return true;
   };
 
-  const handleSubmit = (e: any) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSuccess(false);
 
@@ -98,9 +98,8 @@ export function SignupForm({
 
     setIsLoading(true);
 
-    // Simulate async operation
-    setTimeout(() => {
-      const result = createUser(
+    try {
+      const result = await createUser(
         formData.firstName,
         formData.lastName,
         formData.email,
@@ -112,7 +111,6 @@ export function SignupForm({
           position: "top-center",
         });
 
-        setIsLoading(false);
         return;
       }
 
@@ -130,11 +128,17 @@ export function SignupForm({
       });
 
       setTimeout(() => {
-        router.push("/");
+        router.push("/login");
       }, 1500);
+    } catch (error) {
+      console.error("Signup error:", error);
 
+      toast.error("Something went wrong. Please try again.", {
+        position: "top-center",
+      });
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
   return (

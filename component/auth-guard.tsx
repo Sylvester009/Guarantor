@@ -1,35 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { ReactNode, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 
-export default function AuthGuard({ children }: { children: React.ReactNode }) {
+export default function AuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, isLoading } = useAuth();
 
   const isPublicPath = pathname === "/login" || pathname === "/signup";
 
   useEffect(() => {
-    const currentUser = localStorage.getItem("currentUser");
-    const users = JSON.parse(localStorage.getItem("users") || "[]");
+    if (isLoading) return;
 
-    const isAuthenticated = currentUser !== null && users.length > 0;
-
-    if (!isAuthenticated && !isPublicPath) {
-      const timer = setTimeout(() => {
-        router.push(`/login`);
-      }, 4000);
-
-      return () => clearTimeout(timer);
-    } else {
-      setIsLoading(false);
+    if (!user && !isPublicPath) {
+      router.replace("/login");
     }
-  }, [router, pathname, isPublicPath]);
 
-  if (isPublicPath) {
-    return <>{children}</>;
-  }
+  }, [user, isLoading, isPublicPath, router]);
 
   if (isLoading) {
     return (
@@ -41,6 +30,13 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If authenticated, show the dashboard/contracts table content
+  if (isPublicPath) {
+    return <>{children}</>;
+  }
+
+  if (!user) {
+    return null;
+  }
+
   return <>{children}</>;
 }

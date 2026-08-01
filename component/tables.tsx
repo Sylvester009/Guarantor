@@ -59,11 +59,22 @@ export default function Tables({ user }: UserProps) {
   const [deals, setDeals] = useState<Deal[]>([]);
 
   useEffect(() => {
+    const fetchUserDeals = async () => {
+      if (!user?.id) return;
 
-    const userDeals = user ? getUserDeals(user?.id) : [];
-    setDeals(userDeals);
-    setIsLoading(false);
-  }, []);
+      setIsLoading(true);
+      try {
+        const userDeals = await getUserDeals(user?.id);
+        setDeals(userDeals);
+      } catch (error) {
+        console.error("Failed to fetch user deals:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchUserDeals();
+  }, [user?.email]);
 
   return (
     <section className="p-8">

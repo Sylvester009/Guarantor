@@ -3,10 +3,10 @@
 import Cards from "@/component/cards";
 import Header from "@/component/header";
 import Tables from "@/component/tables";
-import { getUser } from "@/services/user";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Dashboard() {
-  const user = getUser();
+  const { user } = useAuth();
   
   return (
     <main className="bg-background">

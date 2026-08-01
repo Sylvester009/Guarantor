@@ -20,6 +20,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { verifyUser } from "@/services/auth";
+import { useAuth } from "@/context/AuthContext";
 
 interface UserData {
   id: string;
@@ -35,6 +36,7 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"div">) {
   const router = useRouter();
+  const { setUser } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -52,17 +54,20 @@ export function LoginForm({
   };
 
   // Handle form submission
-  const handleSubmit = (e: any) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // Validate form
+    // Validate email
     if (!formData.email.trim()) {
-      toast.warning("Email is required", { position: "top-center" });
+      toast.warning("Email is required", {
+        position: "top-center",
+      });
       return;
     }
 
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
     if (!emailRegex.test(formData.email)) {
       toast.warning("Please enter a valid email address", {
         position: "top-center",
@@ -70,25 +75,28 @@ export function LoginForm({
       return;
     }
 
+    // Validate password
     if (!formData.password) {
-      toast.warning("Password is required", { position: "top-center" });
+      toast.warning("Password is required", {
+        position: "top-center",
+      });
       return;
     }
 
     setIsLoading(true);
 
-    // Simulate async operation
-    setTimeout(() => {
-      const result = verifyUser(formData.email, formData.password);
+    try {
+      const result = await verifyUser(formData.email, formData.password);
 
-      if (!result.success) {
+      if (!result.success || !result.user) {
         toast.error(result.message, {
           position: "top-center",
         });
 
-        setIsLoading(false);
         return;
       }
+
+      setUser(result.user);
 
       toast.success(result.message, {
         position: "top-center",
@@ -102,9 +110,15 @@ export function LoginForm({
       setTimeout(() => {
         router.push("/");
       }, 1500);
+    } catch (error) {
+      console.error("Login error:", error);
 
+      toast.error("Something went wrong. Please try again.", {
+        position: "top-center",
+      });
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
   return (

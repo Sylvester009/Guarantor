@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bell, Plus, Search, Sparkles } from "lucide-react";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DealModal from "./deal-modal";
 import { usePathname, useRouter } from "next/navigation";
 import { UserProps } from "@/data/user";
@@ -20,9 +20,27 @@ import { toast } from "sonner";
 export default function Header({ user }: UserProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const dealInvites = user ? getDealsInvite(user?.email) : [];
-
+  const [dealInvites, setDealInvites] = useState<Deal[]>([]);
   const [isDealModalOpen, setIsDealModalOpen] = useState(false);
+  const [isLoadingInvites, setIsLoadingInvites] = useState(false);
+
+  useEffect(() => {
+    const fetchDealInvites = async () => {
+      if (!user?.email) return;
+
+      setIsLoadingInvites(true);
+      try {
+        const invites = await getDealsInvite(user.email);
+        setDealInvites(invites);
+      } catch (error) {
+        console.error("Failed to fetch deal invites:", error);
+      } finally {
+        setIsLoadingInvites(false);
+      }
+    };
+
+    fetchDealInvites();
+  }, [user?.email]);
 
   const handleAccept = () => {
     dealsInviteResponse(user?.email || "", user?.id || "", "Accepted");
