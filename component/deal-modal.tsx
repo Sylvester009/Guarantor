@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
+import { CreateDealInput } from "@/data/deals";
 import { createDeal } from "@/services/deal";
 import { Calendar, Mail, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -75,7 +76,6 @@ export default function DealModal({ open, onOpenChange }: DealModalProps) {
   };
 
   const handleDeal = async () => {
-    // Reset any previous errors
     setIsLoading(true);
 
     try {
@@ -111,8 +111,12 @@ export default function DealModal({ open, onOpenChange }: DealModalProps) {
         return;
       }
 
-      // Validate participant email
-      if (!validateEmail(formData.participantEmail)) {
+      // Validate participant email if provided
+      if (
+        formData.participantEmail &&
+        !validateEmail(formData.participantEmail)
+      ) {
+        toast.error("Please enter a valid participant email");
         setIsLoading(false);
         return;
       }
@@ -124,18 +128,15 @@ export default function DealModal({ open, onOpenChange }: DealModalProps) {
         return;
       }
 
-      const userName = `${user.firstName} ${user.lastName}`;
-
-      // Create the deal
-      const dealData = {
+      // Create the deal with only required fields
+      const dealData: CreateDealInput = {
         title: formData.title.trim(),
-        userId: user.id,
         description: formData.description.trim(),
         deadline: formData.deadline,
-        creator: userName,
-        counterparty: formData.participantEmail.trim(),
+        userId: user.id,
+        counterpartyEmail: formData.participantEmail?.trim() || undefined,
       };
-      
+
       const result = await createDeal(dealData);
 
       if (!result.success) {
@@ -147,7 +148,7 @@ export default function DealModal({ open, onOpenChange }: DealModalProps) {
       // Success
       toast.success(result.message, { position: "top-center" });
 
-      // Reset form and close
+      // Reset form
       setFormData({
         title: "",
         description: "",
@@ -182,7 +183,7 @@ export default function DealModal({ open, onOpenChange }: DealModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-150 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold flex items-center gap-2">
             <Users className="h-6 w-6 text-primary" />

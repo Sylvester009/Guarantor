@@ -1,28 +1,16 @@
 import { apiFetch } from "@/lib/api";
-import { Deal } from "@/data/deals";
-
-interface CreateDealInput {
-    title: string;
-    userId: string;
-    description: string;
-    deadline: string;
-    creator: string;
-    counterparty: string;
-}
-
-interface DealResponse {
-    success: boolean;
-    message: string;
-    data: Deal;
-}
+import { Deal, CreateDealInput, DealResponse } from "@/data/deals";
 
 export async function createDeal(
-    data: CreateDealInput
+  data: CreateDealInput
 ): Promise<DealResponse> {
-    return apiFetch<DealResponse>("/deals", {
-        method: "POST",
-        body: JSON.stringify(data),
-    });
+  return apiFetch<DealResponse>("/deals", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
 }
 
 export async function getUserDeals(
