@@ -41,7 +41,7 @@ export async function getDealsInvite(
 export async function dealsInviteResponse(
     counterparty: string,
     counterpartyId: string,
-    inviteStatus: "Accepted" | "Declined"
+    inviteStatus: "ACCEPTED" | "DECLINED"
 ): Promise<Deal> {
 
     const result = await apiFetch<{

@@ -17,21 +17,21 @@ import {
   MessageCircle,
   ArrowRight,
   CheckCircle2,
-  AlertCircle,
   Building2,
   User,
   Users,
   Edit,
   ArrowLeft,
+  Loader2,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { getUserDeals } from "@/services/deal";
-import { getUser } from "@/services/user";
 import { useRouter } from "next/navigation";
-import { use } from "react";
+import { use, useEffect, useState } from "react";
 import Header from "@/component/header";
+import { useAuth } from "@/context/AuthContext";
 
 export default function ContractPage({
   params,
@@ -41,28 +41,43 @@ export default function ContractPage({
   const router = useRouter();
   const { id } = use(params);
 
-  const user = getUser();
+  const { user } = useAuth();
+
+  const [deals, setDeals] = useState<Deal[]>([]);
 
   if (!user) {
     router.push("/login");
     return null;
   }
 
-  const deals = getUserDeals(user.id);
+  useEffect(() => {
+    if (user?.id) {
+      getUserDeals(user.id)
+        .then((data) => {
+          setDeals(data);
+        })
+        .catch((error) => {
+          console.error("Failed to fetch deals:", error);
+        });
+    } else {
+      console.error("Failed to fetch deals:");
+    }
+  }, [user?.id]);
 
   const contract = deals.find((deal: Deal) => deal.id === id);
 
   if (!contract) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <AlertCircle className="h-12 w-12 text-text" />
+        {/* <AlertCircle className="h-12 w-12 text-text" />
         <h2 className="text-2xl font-semibold">Contract not found</h2>
         <p className="text-text">
           The contract you're looking for doesn't exist or has been removed.
         </p>
         <Button variant="outline">
           <Link href="/">Return to Dashboard</Link>
-        </Button>
+        </Button> */}
+        <Loader2 />
       </div>
     );
   }
@@ -139,7 +154,10 @@ export default function ContractPage({
               </p>
             </div>
             <Button className="flex gap-2 py-4 bg-linear-to-r from-primary/60 to-secondary/60 shadow-md shadow-primary/20 transition-all hover:shadow-lg hover:shadow-primary/30 shrink-0">
-              <Link href={`/deal-room/${contract?.id}`} className="flex items-center gap-2">
+              <Link
+                href={`/deal-room/${contract?.id}`}
+                className="flex items-center gap-2"
+              >
                 <MessageCircle className="h-4 w-4" />
                 Open Deal Room
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -167,7 +185,7 @@ export default function ContractPage({
               <div>
                 <p className="text-xs text-text">Counterparty</p>
                 <p className="text-sm font-medium">
-                  {contract.counterparty || "Not assigned"}
+                  {contract.counterpartyEmail || "Not assigned"}
                 </p>
               </div>
             </div>
@@ -321,7 +339,7 @@ export default function ContractPage({
                           Counterparty
                         </p>
                         <p className="text-base font-medium">
-                          {contract.counterparty || "Not assigned"}
+                          {contract.counterpartyEmail || "Not assigned"}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
                           Secondary Party
@@ -371,7 +389,7 @@ export default function ContractPage({
                           </p>
                         </div>
                         <p className="text-xs text-muted-foreground mt-2">
-                          {contract.counterparty || "Not assigned"}
+                          {contract.counterpartyEmail|| "Not assigned"}
                         </p>
                       </div>
                     </div>

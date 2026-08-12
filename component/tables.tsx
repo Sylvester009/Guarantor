@@ -103,7 +103,7 @@ export default function Tables({ user }: UserProps) {
                 Deadline
               </TableHead>
               <TableHead className="text-right font-semibold">Status</TableHead>
-              <TableHead className="w-[50px]"></TableHead>
+              <TableHead className="w-12.5"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

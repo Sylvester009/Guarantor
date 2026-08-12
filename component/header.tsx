@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bell, Plus, Search, Sparkles } from "lucide-react";
-
 import { useEffect, useState } from "react";
 import DealModal from "./deal-modal";
 import { usePathname, useRouter } from "next/navigation";
@@ -23,6 +22,7 @@ export default function Header({ user }: UserProps) {
   const [dealInvites, setDealInvites] = useState<Deal[]>([]);
   const [isDealModalOpen, setIsDealModalOpen] = useState(false);
   const [isLoadingInvites, setIsLoadingInvites] = useState(false);
+  const [isResponding, setIsResponding] = useState(false);
 
   useEffect(() => {
     const fetchDealInvites = async () => {
@@ -42,15 +42,62 @@ export default function Header({ user }: UserProps) {
     fetchDealInvites();
   }, [user?.email]);
 
-  const handleAccept = () => {
-    dealsInviteResponse(user?.email || "", user?.id || "", "Accepted");
-    toast.success("Deal accepted successfully!");
+  const handleAccept = async (inviteId?: string) => {
+    if (!user?.email || !user?.id) {
+      toast.error("User information missing");
+      return;
+    }
+
+    setIsResponding(true);
+    try {
+      await dealsInviteResponse(user.email, user.id, "ACCEPTED");
+      toast.success("Deal accepted successfully!");
+      if (inviteId) {
+        setDealInvites((prev) =>
+          prev.filter((invite) => invite.id !== inviteId),
+        );
+      } else {
+        const invites = await getDealsInvite(user.email);
+        setDealInvites(invites);
+      }
+    } catch (error) {
+      console.error("Failed to accept deal:", error);
+      toast.error("Failed to accept deal. Please try again.");
+    } finally {
+      setIsResponding(false);
+    }
   };
 
-  const handleDecline = () => {
-    dealsInviteResponse(user?.email || "", "", "Declined");
+  const handleDecline = async (inviteId?: string) => {
+    if (!user?.email) {
+      toast.error("User information missing");
+      return;
+    }
 
-    toast.success("Deal declined successfully!");
+    setIsResponding(true);
+    try {
+      await dealsInviteResponse(user.email, "", "DECLINED");
+      toast.success("Deal declined successfully!");
+      if (inviteId) {
+        setDealInvites((prev) =>
+          prev.filter((invite) => invite.id !== inviteId),
+        );
+      } else {
+        const invites = await getDealsInvite(user.email);
+        setDealInvites(invites);
+      }
+    } catch (error) {
+      console.error("Failed to decline deal:", error);
+      toast.error("Failed to decline deal. Please try again.");
+    } finally {
+      setIsResponding(false);
+    }
+  };
+
+  const getUserInitials = () => {
+    const firstInitial = user?.firstName?.charAt(0)?.toUpperCase() || "G";
+    const lastInitial = user?.lastName?.charAt(0)?.toUpperCase() || "U";
+    return `${firstInitial}${lastInitial}`;
   };
 
   return (
@@ -87,23 +134,26 @@ export default function Header({ user }: UserProps) {
 
               <Popover>
                 <PopoverTrigger
-                  render={
-                    <button type="button" className="relative cursor-pointer">
-                      <Bell className="text-text/60 hover:text-primary transition-colors cursor-pointer w-5 h-5" />
-                      {dealInvites.length > 0 && (
-                        <span className="absolute -top-2 -right-1 min-w-4 h-4 px-1 bg-error text-white text-[10px] rounded-full flex items-center justify-center">
-                          {dealInvites.length}
-                        </span>
-                      )}
-                    </button>
-                  }
-                />
+                  className="relative cursor-pointer"
+                  disabled={isResponding}
+                >
+                  <Bell className="text-text/60 hover:text-primary transition-colors w-5 h-5" />
+                  {dealInvites.length > 0 && (
+                    <span className="absolute -top-2 -right-1 min-w-4 h-4 px-1 bg-error text-white text-[10px] rounded-full flex items-center justify-center">
+                      {dealInvites.length}
+                    </span>
+                  )}
+                </PopoverTrigger>
                 <PopoverContent
                   align="end"
                   className="w-100 mt-6 bg-background border border-primary/90 shadow-md p-0"
                 >
                   <div className="max-h-96 overflow-y-auto">
-                    {dealInvites.length === 0 ? (
+                    {isLoadingInvites ? (
+                      <div className="flex items-center justify-center py-10">
+                        <p className="text-text">Loading invites...</p>
+                      </div>
+                    ) : dealInvites.length === 0 ? (
                       <div className="flex items-center justify-center py-10">
                         <p className="text-text font-semibold">
                           No Notifications...
@@ -123,31 +173,32 @@ export default function Header({ user }: UserProps) {
                             <div className="flex-1">
                               <p className="text-sm">
                                 <span className="font-semibold text-primary">
-                                  {invite.creator}
+                                  {invite.creator || "Someone"}
                                 </span>{" "}
                                 invited you to collaborate on a deal.
                               </p>
 
                               <h4 className="font-semibold mt-1">
-                                {invite.title}
+                                {invite.title || "Untitled Deal"}
                               </h4>
 
                               <p className="text-xs text-text/70 mt-1 line-clamp-2">
-                                {invite.description}
+                                {invite.description || "No description"}
                               </p>
 
-                              {/* Action Buttons */}
                               <div className="flex gap-2 mt-4">
                                 <button
-                                  onClick={() => handleAccept()}
-                                  className="flex-1 bg-primary text-white text-sm py-2 rounded-md hover:bg-primary/90 transition"
+                                  onClick={() => handleAccept(invite.id)}
+                                  disabled={isResponding}
+                                  className="flex-1 bg-primary text-white text-sm py-2 rounded-md hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   Accept
                                 </button>
 
                                 <button
-                                  onClick={() => handleDecline()}
-                                  className="flex-1 border border-error text-error text-sm py-2 rounded-md hover:bg-error hover:text-white transition"
+                                  onClick={() => handleDecline(invite.id)}
+                                  disabled={isResponding}
+                                  className="flex-1 border border-error text-error text-sm py-2 rounded-md hover:bg-error hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   Decline
                                 </button>
@@ -168,9 +219,7 @@ export default function Header({ user }: UserProps) {
             className="ring-2 ring-primary/20 ring-offset-2 ring-offset-background hover:ring-primary/40 transition-all cursor-pointer"
           >
             <AvatarFallback className="bg-primary/10 text-primary">
-              {user?.firstName?.charAt(0)?.toUpperCase() ?? "G"}
-              {""}
-              {user?.lastName?.charAt(0)?.toUpperCase() ?? "U"}
+              {getUserInitials()}
             </AvatarFallback>
           </Avatar>
         </div>

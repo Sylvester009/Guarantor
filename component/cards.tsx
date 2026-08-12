@@ -46,9 +46,9 @@ export default function Cards({ user }: UserProps) {
     }
   }, [user?.id]);
 
-  const pendingDeals = deals.filter((deal: Deal) => deal.status === "Pending");
+  const pendingDeals = deals.filter((deal: Deal) => deal.status === "PENDING");
 
-  const activeDeals = deals.filter((deal: Deal) => deal.status === "Active");
+  const activeDeals = deals.filter((deal: Deal) => deal.status === "ACTIVE");
 
   const completedDeals = deals.filter(
     (deal: Deal) => deal.status === "Completed",
