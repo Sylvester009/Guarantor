@@ -1,3 +1,4 @@
+// lib/ai/formatConversation.ts
 import { Deal } from "@/data/deals";
 import { Message } from "@/data/messages";
 import { UserData } from "@/data/user";
@@ -5,20 +6,34 @@ import { UserData } from "@/data/user";
 export function buildConversation(
     messages: Message[],
     deal: Deal,
-    users: UserData[]
+    users: UserData[] = [] // Add default empty array
 ) {
-    const client = users.find(user => user.id === deal.userId);
-    const provider = users.find(user => user.id === deal.counterpartyId);
+    // Add null/undefined checks
+    if (!users || !Array.isArray(users)) {
+        console.warn("Users array is undefined or invalid");
+        users = [];
+    }
+
+    if (!messages || !Array.isArray(messages)) {
+        console.warn("Messages array is undefined or invalid");
+        messages = [];
+    }
+
+    if (!deal) {
+        console.error("Deal is undefined");
+        return "";
+    }
+
+    const client = users.find(user => user?.id === deal.userId);
+    const provider = users.find(user => user?.id === deal.counterpartyId);
 
     const conversation = messages
-        .filter(message => message.dealId === deal.id)
-
+        .filter(message => message?.dealId === deal.id)
         .sort(
             (a, b) =>
                 new Date(a.createdAt).getTime() -
                 new Date(b.createdAt).getTime()
         )
-
         .map(message => {
             const role =
                 message.senderId === deal.userId
@@ -31,7 +46,6 @@ export function buildConversation(
 ${role} (${message.senderName}):
 ${message.content}`;
         })
-
         .join("\n\n");
 
     return `
