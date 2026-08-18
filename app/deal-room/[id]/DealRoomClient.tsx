@@ -273,7 +273,6 @@ export default function DealRoomClient({ dealId }: DealRoomClientProps) {
         throw new Error(data.error);
       }
 
-      console.log(data);
 
       setMissingInformation(data.extractedData.missingInformation ?? []);
 

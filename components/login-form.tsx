@@ -86,40 +86,50 @@ export function LoginForm({
     setIsLoading(true);
 
     try {
-      const result = await verifyUser(formData.email, formData.password);
+    const result = await verifyUser(formData.email, formData.password);
 
-      if (!result.success || !result.user) {
-        toast.error(result.message, {
-          position: "top-center",
-        });
-
-        return;
-      }
-
-      setUser(result.user);
-
-      toast.success(result.message, {
+    
+    if (!result.success || !result.user) {
+      toast.error(result.message || "Login failed", {
         position: "top-center",
       });
-
-      setFormData({
-        email: "",
-        password: "",
-      });
-
-      setTimeout(() => {
-        router.push("/");
-      }, 1500);
-    } catch (error) {
-      console.error("Login error:", error);
-
-      toast.error("Something went wrong. Please try again.", {
-        position: "top-center",
-      });
-    } finally {
-      setIsLoading(false);
+      return;
     }
-  };
+
+
+    // Ensure clean user object
+    const cleanUser = {
+      id: String(result.user.id || ''),
+      firstName: String(result.user.firstName || ''),
+      lastName: String(result.user.lastName || ''),
+      email: String(result.user.email || ''),
+      createdAt: String(result.user.createdAt || new Date().toISOString()),
+    };
+
+
+    setUser(cleanUser);
+
+    toast.success(result.message || "Login successful", {
+      position: "top-center",
+    });
+
+    setFormData({
+      email: "",
+      password: "",
+    });
+
+    setTimeout(() => {
+      router.push("/");
+    }, 1500);
+  } catch (error) {
+    console.error("Login error:", error);
+    toast.error("Something went wrong. Please try again.", {
+      position: "top-center",
+    });
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>

@@ -31,7 +31,10 @@ export default function Header({ user }: UserProps) {
       setIsLoadingInvites(true);
       try {
         const invites = await getDealsInvite(user.email);
-        setDealInvites(invites);
+        const pendingInvites = invites.filter(
+          (invite) => invite.inviteStatus === "PENDING",
+        );
+        setDealInvites(pendingInvites);
       } catch (error) {
         console.error("Failed to fetch deal invites:", error);
       } finally {
@@ -42,24 +45,24 @@ export default function Header({ user }: UserProps) {
     fetchDealInvites();
   }, [user?.email]);
 
-  const handleAccept = async (inviteId?: string) => {
-    if (!user?.email || !user?.id) {
+  const handleAccept = async (dealId?: string) => {
+    if (!user?.email || !user?.id || !dealId) {
       toast.error("User information missing");
       return;
     }
 
     setIsResponding(true);
     try {
-      await dealsInviteResponse(user.email, user.id, "ACCEPTED");
+      await dealsInviteResponse(dealId, user.email, user.id, "ACCEPTED");
       toast.success("Deal accepted successfully!");
-      if (inviteId) {
-        setDealInvites((prev) =>
-          prev.filter((invite) => invite.id !== inviteId),
-        );
-      } else {
-        const invites = await getDealsInvite(user.email);
-        setDealInvites(invites);
-      }
+
+      const invites = await getDealsInvite(user.email);
+      const pendingInvites = invites.filter(
+        (invite) => invite.inviteStatus === "PENDING",
+      );
+      setDealInvites(pendingInvites);
+
+      window.dispatchEvent(new CustomEvent("deals-updated"));
     } catch (error) {
       console.error("Failed to accept deal:", error);
       toast.error("Failed to accept deal. Please try again.");
@@ -68,24 +71,24 @@ export default function Header({ user }: UserProps) {
     }
   };
 
-  const handleDecline = async (inviteId?: string) => {
-    if (!user?.email) {
+  const handleDecline = async (dealId?: string) => {
+    if (!user?.email || !user?.id || !dealId) {
       toast.error("User information missing");
       return;
     }
 
     setIsResponding(true);
     try {
-      await dealsInviteResponse(user.email, "", "DECLINED");
+      await dealsInviteResponse(dealId, user.email, user.id, "DECLINED");
       toast.success("Deal declined successfully!");
-      if (inviteId) {
-        setDealInvites((prev) =>
-          prev.filter((invite) => invite.id !== inviteId),
-        );
-      } else {
-        const invites = await getDealsInvite(user.email);
-        setDealInvites(invites);
-      }
+
+      const invites = await getDealsInvite(user.email);
+      const pendingInvites = invites.filter(
+        (invite) => invite.inviteStatus === "PENDING",
+      );
+      setDealInvites(pendingInvites);
+
+      window.dispatchEvent(new CustomEvent("deals-updated"));
     } catch (error) {
       console.error("Failed to decline deal:", error);
       toast.error("Failed to decline deal. Please try again.");
@@ -98,6 +101,17 @@ export default function Header({ user }: UserProps) {
     const firstInitial = user?.firstName?.charAt(0)?.toUpperCase() || "G";
     const lastInitial = user?.lastName?.charAt(0)?.toUpperCase() || "U";
     return `${firstInitial}${lastInitial}`;
+  };
+
+  const getCreatorName = (creator: any) => {
+    if (!creator) return "Someone";
+    if (typeof creator === "string") return creator;
+    if (typeof creator === "object") {
+      const firstName = creator.firstName || "";
+      const lastName = creator.lastName || "";
+      return `${firstName} ${lastName}`.trim() || "Someone";
+    }
+    return "Someone";
   };
 
   return (
@@ -173,7 +187,7 @@ export default function Header({ user }: UserProps) {
                             <div className="flex-1">
                               <p className="text-sm">
                                 <span className="font-semibold text-primary">
-                                  {invite.creator || "Someone"}
+                                  {getCreatorName(invite.creator)}
                                 </span>{" "}
                                 invited you to collaborate on a deal.
                               </p>

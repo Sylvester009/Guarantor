@@ -120,6 +120,18 @@ export default function ContractPage({
   const status = contract.status?.toLowerCase() as keyof typeof statusConfig;
   const statusInfo = statusConfig[status] || statusConfig.draft;
 
+  const getCreatorName = (creator: any) => {
+    if (!creator) return "Someone";
+    if (typeof creator === "string") return creator;
+    if (typeof creator === "object") {
+      const firstName = creator.firstName || "";
+      const lastName = creator.lastName || "";
+      return `${firstName} ${lastName}`.trim() || "Someone";
+    }
+    return "Someone";
+  };
+
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -174,7 +186,7 @@ export default function ContractPage({
               <div>
                 <p className="text-xs text-text">Creator</p>
                 <p className="text-sm font-medium">
-                  {contract.creator || "Unknown"}
+                  {getCreatorName(contract.creator) || "Unknown"}
                 </p>
               </div>
             </div>
@@ -328,7 +340,7 @@ export default function ContractPage({
                       <div className="p-4 rounded-lg border border-primary/10">
                         <p className="text-xs text-muted-foreground">Creator</p>
                         <p className="text-base font-medium">
-                          {contract.creator}
+                          {getCreatorName(contract.creator)}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
                           Primary Party
@@ -376,7 +388,7 @@ export default function ContractPage({
                           </p>
                         </div>
                         <p className="text-xs text-muted-foreground mt-2">
-                          {contract.creator}
+                          {getCreatorName(contract.creator)}
                         </p>
                       </div>
                       <div className="p-4 rounded-lg border-2 border-dashed border-primary/20">

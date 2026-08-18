@@ -1,8 +1,13 @@
 export interface Deal {
   id: string;
-  userId: string;          // Maps to creatorId in DB
+  userId: string;          
   title: string;
-  creator: string;         // Full name from User relation
+  creator?: string | {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string;
+  };
   description: string;
   createdAt: string;
   deadline: string;
@@ -23,7 +28,7 @@ export interface CreateDealInput {
   title: string;
   description: string;
   deadline: string;
-  counterpartyEmail?: string; // Optional counterparty email
+  counterpartyEmail?: string; 
   userId: string;
 }
 

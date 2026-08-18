@@ -5,6 +5,7 @@ interface AuthResponse {
   success: boolean;
   message: string;
   user?: Omit<UserData, "password">;
+  data?: Omit<UserData, "password">;
 }
 
 export async function createUser(
@@ -14,7 +15,7 @@ export async function createUser(
   password: string
 ): Promise<AuthResponse> {
   try {
-    return await apiFetch<AuthResponse>(
+    const response = await apiFetch<AuthResponse>(
       "/users/register",
       {
         method: "POST",
@@ -26,15 +27,19 @@ export async function createUser(
         }),
       }
     );
+
+
+    // Normalize response to always have 'user' property
+    return {
+      success: response.success,
+      message: response.message || "Account created successfully",
+      user: response.user || response.data,
+    };
   } catch (error) {
     console.error("Signup error:", error);
-
     return {
       success: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "An error occurred during signup.",
+      message: error instanceof Error ? error.message : "An error occurred during signup.",
     };
   }
 }
@@ -44,7 +49,7 @@ export async function verifyUser(
   password: string
 ): Promise<AuthResponse> {
   try {
-    return await apiFetch<AuthResponse>(
+    const response = await apiFetch<AuthResponse>(
       "/users/login",
       {
         method: "POST",
@@ -54,15 +59,19 @@ export async function verifyUser(
         }),
       }
     );
+
+
+    // Normalize response
+    return {
+      success: response.success,
+      message: response.message || "Login successful",
+      user: response.user || response.data,
+    };
   } catch (error) {
     console.error("Login error:", error);
-
     return {
       success: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "An error occurred during login.",
+      message: error instanceof Error ? error.message : "An error occurred during login.",
     };
   }
 }

@@ -280,7 +280,7 @@ export function SignupForm({
                 <FieldDescription className="pt-2 text-center text-sm text-muted-foreground">
                   Already have an account?{" "}
                   <a
-                    href="#"
+                    href="/login"
                     className="font-medium text-primary hover:underline"
                   >
                     Sign in

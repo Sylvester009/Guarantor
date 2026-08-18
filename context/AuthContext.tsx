@@ -1,3 +1,4 @@
+// context/AuthContext.tsx
 "use client";
 
 import AuthGuard from "@/component/auth-guard";
@@ -26,6 +27,28 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Helper function to normalize user data
+function normalizeUser(userData: any): CurrentUser | null {
+  if (!userData) return null;
+
+  // If the user data has a nested 'user' property (API response)
+  const user = userData.user || userData.data || userData;
+
+  // Ensure all required fields exist
+  if (!user.id || !user.email) {
+    console.warn('Invalid user data structure:', userData);
+    return null;
+  }
+
+  return {
+    id: String(user.id),
+    firstName: String(user.firstName || user.first_name || ''),
+    lastName: String(user.lastName || user.last_name || ''),
+    email: String(user.email),
+    createdAt: String(user.createdAt || user.created_at || new Date().toISOString()),
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,43 +56,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setUser(null);
     localStorage.removeItem("user");
+    localStorage.removeItem("token");
   };
 
-  // Persist user to localStorage when it changes
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem("user", JSON.stringify(user));
+  // Custom setter that normalizes the user data
+  const setUserNormalized = (userData: CurrentUser | any | null) => {
+    const normalizedUser = normalizeUser(userData);
+    setUser(normalizedUser);
+    
+    // Store normalized user in localStorage
+    if (normalizedUser) {
+      localStorage.setItem("user", JSON.stringify(normalizedUser));
+    } else {
+      localStorage.removeItem("user");
     }
-  }, [user]);
+  };
 
   // Check for existing session on mount
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        // Option 1: Check localStorage
         const storedUser = localStorage.getItem("user");
 
         if (storedUser) {
-          setUser(JSON.parse(storedUser));
+          const parsedUser = JSON.parse(storedUser);
+          const normalizedUser = normalizeUser(parsedUser);
+          
+          if (normalizedUser) {
+            setUser(normalizedUser);
+          } else {
+            console.warn('Stored user data is invalid, clearing...');
+            localStorage.removeItem("user");
+          }
         }
-
-        // Option 2: Verify with your backend (recommended)
-        // const token = localStorage.getItem("token");
-        // if (token) {
-        //   const response = await fetch("/api/auth/me", {
-        //     headers: { Authorization: `Bearer ${token}` }
-        //   });
-        //   if (response.ok) {
-        //     const userData = await response.json();
-        //     setUser(userData);
-        //   } else {
-        //     // Token invalid, clear storage
-        //     localStorage.removeItem("token");
-        //     localStorage.removeItem("user");
-        //   }
-        // }
       } catch (error) {
         console.error("Auth check failed:", error);
+        localStorage.removeItem("user");
       } finally {
         setIsLoading(false);
       }
@@ -82,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        setUser,
+        setUser: setUserNormalized,
         logout,
         isLoading,
       }}

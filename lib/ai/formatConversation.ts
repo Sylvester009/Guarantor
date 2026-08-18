@@ -6,7 +6,7 @@ import { UserData } from "@/data/user";
 export function buildConversation(
     messages: Message[],
     deal: Deal,
-    users: UserData[] = [] // Add default empty array
+    users: UserData[] = []
 ) {
     // Add null/undefined checks
     if (!users || !Array.isArray(users)) {

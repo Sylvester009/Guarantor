@@ -30,7 +30,7 @@ interface DealFormData {
   title: string;
   description: string;
   deadline: string;
-  participantEmail: string; // Renamed for clarity
+  participantEmail: string;
 }
 
 interface DealModalProps {
@@ -145,10 +145,8 @@ export default function DealModal({ open, onOpenChange }: DealModalProps) {
         return;
       }
 
-      // Success
       toast.success(result.message, { position: "top-center" });
 
-      // Reset form
       setFormData({
         title: "",
         description: "",
@@ -156,7 +154,6 @@ export default function DealModal({ open, onOpenChange }: DealModalProps) {
         participantEmail: "",
       });
 
-      // Close modal and refresh
       onOpenChange(false);
       router.refresh();
     } catch (error) {
@@ -170,7 +167,6 @@ export default function DealModal({ open, onOpenChange }: DealModalProps) {
   // Handle modal close - reset form if cancelled
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      // Optional: Reset form when modal is closed
       setFormData({
         title: "",
         description: "",

@@ -21,23 +21,23 @@ import {
   MoreVertical,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const getStatusConfig = (status: string) => {
   switch (status) {
-    case "Active":
+    case "ACTIVE":
       return {
         color: "bg-primary/10 text-primary border-primary/20",
         icon: CheckCircle,
         label: "Active",
       };
-    case "Pending":
+    case "PENDING":
       return {
         color: "bg-accent/10 text-accent border-accent/20",
         icon: Clock,
         label: "Pending",
       };
-    case "Completed":
+    case "COMPLETED":
       return {
         color: "bg-secondary/10 text-secondary border-secondary/20",
         icon: CheckCircle,
@@ -54,30 +54,59 @@ const getStatusConfig = (status: string) => {
 
 export default function Tables({ user }: UserProps) {
   const router = useRouter();
-
   const [isLoading, setIsLoading] = useState(true);
   const [deals, setDeals] = useState<Deal[]>([]);
 
+  const fetchUserDeals = useCallback(async () => {
+    if (!user?.id || !user?.email) {
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const userDeals = await getUserDeals(user.id, user.email);
+      
+      // Filter deals
+      const filteredDeals = userDeals.filter(deal => {
+        const isCreator = deal.userId === user.id;
+        const isAcceptedParticipant = 
+          deal.counterpartyEmail === user.email && 
+          deal.inviteStatus === "ACCEPTED";
+        
+        return isCreator || isAcceptedParticipant;
+      });
+      
+      setDeals(filteredDeals);
+    } catch (error) {
+      console.error("Failed to fetch user deals:", error);
+      setDeals([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user?.id, user?.email]);
+
   useEffect(() => {
-    const fetchUserDeals = async () => {
-      if (!user?.id) return;
-
-      setIsLoading(true);
-      try {
-        const userDeals = await getUserDeals(user?.id);
-        setDeals(userDeals);
-      } catch (error) {
-        console.error("Failed to fetch user deals:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     fetchUserDeals();
-  }, [user?.email]);
+    
+    // Listen for deals update events
+    const handleDealsUpdate = () => {
+      fetchUserDeals();
+    };
+    
+    window.addEventListener('deals-updated', handleDealsUpdate);
+    window.addEventListener('focus', handleDealsUpdate);
+    
+    return () => {
+      window.removeEventListener('deals-updated', handleDealsUpdate);
+      window.removeEventListener('focus', handleDealsUpdate);
+    };
+  }, [fetchUserDeals]);
+
 
   return (
     <section className="p-8">
+   
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-xl font-semibold text-text">Recent Deals</h2>
@@ -162,7 +191,7 @@ export default function Tables({ user }: UserProps) {
                     <TableCell className="text-text/70">
                       <div className="flex items-center gap-2">
                         <Clock className="h-3 w-3 text-text/30" />
-                        {deal.deadline}
+                        {new Date(deal.deadline).toLocaleDateString("en-CA")}
                       </div>
                     </TableCell>
 
