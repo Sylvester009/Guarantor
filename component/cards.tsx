@@ -1,177 +1,121 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
+import { Award, CheckCircle2, Clock3, FileText, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Deal } from "@/data/deals";
 import { UserProps } from "@/data/user";
 import { getUserDeals } from "@/services/deal";
-import { Award, CheckCircle, Clock, Target, TrendingUp } from "lucide-react";
-import { useEffect, useState } from "react";
 
 function getGreeting() {
   const hour = new Date().getHours();
-
-  if (hour >= 5 && hour < 12) {
-    return "Good Morning";
-  }
-
-  if (hour >= 12 && hour < 17) {
-    return "Good Afternoon";
-  }
-
-  if (hour >= 17 && hour < 21) {
-    return "Good Evening";
-  }
-
-  return "Good Night";
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  if (hour >= 17 && hour < 21) return "Good evening";
+  return "Good night";
 }
 
 export default function Cards({ user }: UserProps) {
   const [deals, setDeals] = useState<Deal[]>([]);
   const [loading, setLoading] = useState(true);
-  const greetings = getGreeting();
 
   useEffect(() => {
-    if (user?.id) {
-      getUserDeals(user.id)
-        .then((data) => {
-          setDeals(data);
-          setLoading(false);
-        })
-        .catch((error) => {
-          console.error("Failed to fetch deals:", error);
-          setLoading(false);
-        });
-    } else {
+    let active = true;
+    if (!user?.id) {
+      setDeals([]);
       setLoading(false);
+      return;
     }
-  }, [user?.id]);
 
-  const pendingDeals = deals.filter((deal: Deal) => deal.status === "PENDING");
+    setLoading(true);
+    getUserDeals(user.id, user.email)
+      .then((items) => {
+        if (active) setDeals(items);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch dashboard deals:", error);
+        if (active) setDeals([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  const activeDeals = deals.filter((deal: Deal) => deal.status === "ACTIVE");
+    const refresh = () => {
+      getUserDeals(user.id, user.email).then((items) => {
+        if (active) setDeals(items);
+      }).catch((error) => console.error("Failed to refresh deals:", error));
+    };
+    window.addEventListener("deals-updated", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("deals-updated", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [user?.id, user?.email]);
 
-  const completedDeals = deals.filter(
-    (deal: Deal) => deal.status === "Completed",
-  );
+  const counts = useMemo(() => {
+    const status = (deal: Deal) => String(deal.status || "").toUpperCase();
+    const completed = deals.filter((deal) => status(deal) === "COMPLETED").length;
+    return {
+      pending: deals.filter((deal) => status(deal) === "PENDING").length,
+      active: deals.filter((deal) => status(deal) === "ACTIVE").length,
+      completed,
+      total: deals.length,
+      completionRate: deals.length ? Math.round((completed / deals.length) * 100) : 0,
+    };
+  }, [deals]);
 
-  const trustScore = (completedDeals.length / deals.length) * 100;
+  const stats = [
+    { label: "Pending deals", value: counts.pending, note: "Awaiting a response", icon: Clock3, tone: "amber" },
+    { label: "Active deals", value: counts.active, note: "Currently in progress", icon: TrendingUp, tone: "blue" },
+    { label: "Completed deals", value: counts.completed, note: "Successfully wrapped up", icon: CheckCircle2, tone: "emerald" },
+  ];
 
   return (
-    <>
-      <div className="relative px-8 py-8">
-        <div className="relative overflow-hidden rounded-2xl bg-linear-to-r from-primary/10 via-secondary/5 to-accent/10 p-8 border border-primary/10">
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-3xl font-bold text-text">
-                  {greetings}, {user?.firstName || "Guest"}
-                </h1>
-                <span
-                  className={`text-xs px-3 py-1 rounded-full font-medium ${!user ? "bg-accent/20 text-accent" : "bg-secondary/20 text-secondary"}`}
-                >
-                  {!user ? "Unverified" : "Verified"}
-                </span>
-              </div>
-              <p className="text-text/60 flex items-center gap-2">
-                <span>Welcome to Guarantor</span>
-                <span className="w-1 h-1 bg-text/20 rounded-full"></span>
-                <span className="flex items-center gap-1">
-                  <Award className="w-3 h-3 text-accent" />
-                  <span className="text-sm">
-                    Trust Score: {trustScore || 0}%
-                  </span>
-                </span>
-              </p>
-            </div>
+    <div className="space-y-7 px-4 py-6 sm:px-6 lg:px-8">
+      <section className="relative isolate overflow-hidden rounded-3xl border border-primary/10 bg-gradient-to-br from-primary/[0.10] via-background to-secondary/[0.08] p-6 shadow-sm sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-20 -z-10 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 -z-10 h-52 w-52 rounded-full bg-secondary/10 blur-3xl" />
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-2 text-sm font-medium text-primary">Your workspace</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-text sm:text-3xl">
+              {getGreeting()}, {user?.firstName || "there"}.
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-text/65 sm:text-base">
+              Keep every agreement clear, every conversation together, and every commitment on track.
+            </p>
           </div>
-          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full translate-x-1/2 -translate-y-1/2"></div>
-          <div className="absolute bottom-0 left-1/3 w-24 h-24 bg-secondary/5 rounded-full translate-y-1/2"></div>
+          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/15 bg-background/75 px-3 py-2 text-sm text-text/75 shadow-sm">
+            <Award className="h-4 w-4 text-primary" />
+            <span>Completion rate</span>
+            <strong className="font-semibold text-text">{loading ? "—" : `${counts.completionRate}%`}</strong>
+          </div>
         </div>
-      </div>
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6 px-8">
-        <Card className="bg-linear-to-br from-accent/5 to-white border-accent/20 shadow-lg hover:shadow-xl transition-all">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-semibold text-text/60 uppercase tracking-wider">
-                Pending Deals
-              </CardTitle>
-              <div className="relative">
-                <div className="p-2 bg-accent/20 rounded-xl">
-                  <Clock className="w-5 h-5 text-accent" />
-                </div>
-                <span className="absolute -top-1 -right-1 w-3 h-3 bg-accent rounded-full animate-pulse"></span>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-4xl font-bold text-text">
-                  {pendingDeals.length ?? 0}
-                </p>
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="text-xs text-text/40">Needs attention</span>
-                  <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">
-                    +0 new
-                  </span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-linear-to-br from-primary/5 to-white border-primary/20 shadow-lg hover:shadow-xl transition-all">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-semibold text-text/60 uppercase tracking-wider">
-                Active Deals
-              </CardTitle>
-              <div className="p-2 bg-primary/20 rounded-xl">
-                <Target className="w-5 h-5 text-primary" />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-4xl font-bold text-text">
-                  {activeDeals.length ?? 0}
-                </p>
-                <div className="flex items-center gap-2 mt-2">
-                  <TrendingUp className="w-3 h-3 text-secondary" />
-                  <span className="text-xs text-text/40">0% growth</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-linear-to-br from-secondary/5 to-white border-secondary/20 shadow-lg hover:shadow-xl transition-all">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-semibold text-text/60 uppercase tracking-wider">
-                Completed Deals
-              </CardTitle>
-              <div className="p-2 bg-secondary/20 rounded-xl">
-                <CheckCircle className="w-5 h-5 text-secondary" />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-4xl font-bold text-text">
-                  {completedDeals.length ?? 0}
-                </p>
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="text-xs text-text/40">Success rate</span>
-                  <span className="text-xs font-bold text-secondary">0%</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </section>
-    </>
+
+      <section aria-label="Deal overview" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {stats.map(({ label, value, note, icon: Icon, tone }) => (
+          <Card key={label} className="group rounded-2xl border-border/70 bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+              <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
+              <span className={`rounded-xl p-2.5 ${tone === "amber" ? "bg-amber-500/10 text-amber-600" : tone === "blue" ? "bg-primary/10 text-primary" : "bg-emerald-500/10 text-emerald-600"}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-semibold tracking-tight text-text">{loading ? "—" : value}</div>
+              <p className="mt-1.5 text-xs text-muted-foreground">{note}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <FileText className="h-3.5 w-3.5" />
+        <span>{loading ? "Updating your overview…" : `${counts.total} total ${counts.total === 1 ? "deal" : "deals"} in your workspace`}</span>
+      </div>
+    </div>
   );
 }
