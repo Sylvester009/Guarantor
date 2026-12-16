@@ -56,6 +56,7 @@ export default function Tables({ user }: UserProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const fetchUserDeals = useCallback(async () => {
     if (!user?.id || !user?.email) {
@@ -88,7 +89,9 @@ export default function Tables({ user }: UserProps) {
 
   useEffect(() => {
     fetchUserDeals();
-    
+    const handleSearch = (event: Event) => setSearchQuery((event as CustomEvent<string>).detail || "");
+    window.addEventListener("deals-search", handleSearch);
+
     // Listen for deals update events
     const handleDealsUpdate = () => {
       fetchUserDeals();
@@ -98,14 +101,17 @@ export default function Tables({ user }: UserProps) {
     window.addEventListener('focus', handleDealsUpdate);
     
     return () => {
-      window.removeEventListener('deals-updated', handleDealsUpdate);
+      window.removeEventListener("deals-search", handleSearch);
+      window.removeEventListener("deals-updated", handleDealsUpdate);
       window.removeEventListener('focus', handleDealsUpdate);
     };
   }, [fetchUserDeals]);
 
 
+  const visibleDeals = deals.filter((deal) => [deal.title, deal.description, deal.status].some((value) => String(value || "").toLowerCase().includes(searchQuery.trim().toLowerCase())));
+
   return (
-    <section className="p-8">
+    <section className="px-4 pb-10 sm:px-6 lg:px-8">
    
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -115,7 +121,7 @@ export default function Tables({ user }: UserProps) {
           </p>
         </div>
       </div>
-      <div className="rounded-round overflow-hidden shadow-sm">
+      <div className="overflow-x-auto rounded-2xl border border-border/70 bg-card shadow-sm">
         <Table>
           <TableHeader className="bg-background/50">
             <TableRow className="hover:bg-transparent border-primary/5">
@@ -145,7 +151,7 @@ export default function Tables({ user }: UserProps) {
                   Loading deals...
                 </TableCell>
               </TableRow>
-            ) : deals.length === 0 ? (
+            ) : visibleDeals.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={6}
@@ -154,7 +160,7 @@ export default function Tables({ user }: UserProps) {
                   <div className="flex flex-col items-center gap-3">
                     <FileText className="h-10 w-10 text-text/20" />
                     <div>
-                      <p className="font-medium text-text">No deals yet</p>
+                      <p className="font-medium text-text">{searchQuery ? "No matching deals" : "No deals yet"}</p>
                       <p className="text-sm text-text/50">
                         Create your first deal to get started.
                       </p>
@@ -184,14 +190,14 @@ export default function Tables({ user }: UserProps) {
                     <TableCell className="text-text/70">
                       <div className="flex items-center gap-2">
                         <Clock className="h-3 w-3 text-text/30" />
-                        {new Date(deal.createdAt).toLocaleDateString("en-CA")}
+                        {deal.createdAt && !Number.isNaN(new Date(deal.createdAt).getTime()) ? new Date(deal.createdAt).toLocaleDateString() : "—"}
                       </div>
                     </TableCell>
 
                     <TableCell className="text-text/70">
                       <div className="flex items-center gap-2">
                         <Clock className="h-3 w-3 text-text/30" />
-                        {new Date(deal.deadline).toLocaleDateString("en-CA")}
+                        {deal.deadline && !Number.isNaN(new Date(deal.deadline).getTime()) ? new Date(deal.deadline).toLocaleDateString() : "—"}
                       </div>
                     </TableCell>
 
