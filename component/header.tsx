@@ -116,7 +116,7 @@ export default function Header({ user }: UserProps) {
 
   return (
     <>
-      <header className="flex items-center justify-between w-full bg-background/70 backdrop-blur-md px-8 py-3 mb-4 border-b border-primary/20 shadow-sm rounded-round">
+      <header className="flex items-center justify-between w-full sticky top-0 z-40 border-b border-border/70 bg-background/90 px-4 py-3 shadow-sm backdrop-blur-xl sm:px-6 lg:px-8">
         <div className="flex items-center gap-2">
           <div className="w-9 h-9 bg-linear-to-br from-primary to-secondary rounded-full flex items-center justify-center">
             <Sparkles className="w-5 h-5 text-white" />
@@ -133,7 +133,7 @@ export default function Header({ user }: UserProps) {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text/40" />
                 <input
                   type="text"
-                  placeholder="Search deals..."
+                  placeholder="Search deals..." aria-label="Search deals" onChange={(event) => window.dispatchEvent(new CustomEvent("deals-search", { detail: event.target.value }))}
                   className="pl-9 pr-4 py-2 bg-background/50 rounded-full text-sm border border-primary/10 focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/5 w-64 transition-all"
                 />
               </div>
