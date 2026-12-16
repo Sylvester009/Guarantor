@@ -6,24 +6,28 @@ export async function apiFetch<T>(
   endpoint: string,
   options?: RequestInit
 ): Promise<T> {
-  const response = await fetch(
-    `${API_URL}${endpoint}`,
-    {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...options?.headers,
-      },
-    }
-  );
+  const response = await fetch(`${API_URL.replace(/\/$/, "")}${endpoint}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
 
-  const data = await response.json();
+  const contentType = response.headers.get("content-type") || "";
+  const data = contentType.includes("application/json")
+    ? await response.json()
+    : await response.text();
 
   if (!response.ok) {
-    throw new Error(
-      data.message || "Something went wrong"
-    );
+    const message =
+      typeof data === "object" && data !== null && "message" in data
+        ? String(data.message)
+        : typeof data === "string" && data
+          ? data
+          : `Request failed (${response.status})`;
+    throw new Error(message);
   }
 
-  return data;
+  return data as T;
 }
